@@ -210,14 +210,16 @@ fun MySchoolGy() {
                                 Text("Selected: " + w.subjects.size, color = Purple, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search subjects...") }, singleLine = true)
                                 TextButton(onClick = { customDialog = true }) { Text("+ Add custom subject") }
-                                LazyColumn(Modifier.weight(1f)) {
-                                    itemsIndexed((Subjects + w.subjects).distinct().filter { it.contains(filter, true) }) { _, s ->
+                                key(revision) {
+                                    LazyColumn(Modifier.weight(1f)) {
+                                        itemsIndexed((Subjects + w.subjects).distinct().filter { it.contains(filter, true) }) { _, s ->
                                         Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(w.subjects.contains(s), { checked -> if (checked) { if (!w.subjects.contains(s)) w.subjects.add(s) } else w.subjects.remove(s); persist(w) })
                                             Text(s, color = textInk, modifier = Modifier.weight(1f))
                                             if (w.subjects.contains(s)) Icon(Icons.Default.CheckCircle, null, tint = Purple)
                                         }
                                     }
+                                }
                                 }
                                 if (customDialog) AlertDialog(onDismissRequest = { customDialog = false }, title = { Text("Add custom subject") }, text = { OutlinedTextField(customSubject, { customSubject = it }, label = { Text("Subject name") }) }, confirmButton = { TextButton(onClick = { val s = customSubject.trim(); if (s.isNotBlank() && !w.subjects.contains(s)) w.subjects.add(s); filter = ""; customSubject = ""; persist(w); customDialog = false }) { Text("Add") } }, dismissButton = { TextButton(onClick = { customDialog = false }) { Text("Cancel") } })
                             }
@@ -251,8 +253,9 @@ fun MySchoolGy() {
                                 Icon(Icons.Default.Add, null); Text("  Add student")
                             }
                             Spacer(Modifier.height(8.dp))
-                            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                itemsIndexed(w.learners) { i, l ->
+                            key(revision) {
+                                LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    itemsIndexed(w.learners) { i, l ->
                                     Row(Modifier.fillMaxWidth().background(panelBg, RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text((i + 1).toString() + ".", color = Purple, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.width(8.dp))
@@ -264,6 +267,7 @@ fun MySchoolGy() {
                                         IconButton(onClick = { w.learners.removeAt(i); persist(w) }) { Icon(Icons.Default.DeleteOutline, null, tint = Pink) }
                                     }
                                 }
+                            }
                             }
                             if (learnerDialog) {
                                 AlertDialog(onDismissRequest = { learnerDialog = false }, title = { Text(if (learnerIndex < 0) "Add student" else "Edit student") }, text = {
