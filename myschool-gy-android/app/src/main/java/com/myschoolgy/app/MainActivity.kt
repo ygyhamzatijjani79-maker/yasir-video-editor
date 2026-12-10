@@ -178,8 +178,8 @@ fun MySchoolGy() {
                             TextButton(onClick = { customDialog = true }) { Text("+ Add custom subject") }
                             LazyColumn(Modifier.weight(1f)) {
                                 itemsIndexed(Subjects.filter { it.contains(filter, true) }) { _, s ->
-                                    Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(w.subjects.contains(s), { checked -> if (checked) w.subjects.add(s) else w.subjects.remove(s); persist(w) })
+                                    Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else if (w.kind == "subject") { w.subjects.clear(); w.subjects.add(s) } else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(w.subjects.contains(s), { checked -> if (checked) { if (w.kind == "subject") w.subjects.clear(); w.subjects.add(s) } else w.subjects.remove(s); persist(w) })
                                         Text(s, color = Ink)
                                     }
                                 }
