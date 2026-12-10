@@ -153,7 +153,7 @@ fun MySchoolGy() {
                         }
                     }
                     Text("Step " + (step + 1) + " of 6", color = Dim, fontSize = 12.sp)
-                    LinearProgressIndicator(progress = { (step + 1) / 6f }, Modifier.fillMaxWidth(), color = Purple)
+                    LinearProgressIndicator(progress = { (step + 1) / 6f }, modifier = Modifier.fillMaxWidth(), color = Purple)
                     Spacer(Modifier.height(16.dp))
                     when (step) {
                         0 -> {
