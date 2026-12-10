@@ -306,44 +306,120 @@ private fun readWorks(ctx: Context): List<Work> = try {
     }
 } catch (_: Exception) { emptyList() }
 
-private fun pdfBytes(w: Work): ByteArray {
-    val doc=PdfDocument(); val paint=Paint().apply { color=android.graphics.Color.BLACK; textSize=10f }
-    val pages=w.learners.chunked(w.rows).ifEmpty { listOf(emptyList()) }
-    pages.forEachIndexed { pageNo, group ->
-        val pg=doc.startPage(PdfDocument.PageInfo.Builder(842,595,pageNo+1).create()); val c=pg.canvas
-        paint.textSize=18f; paint.isFakeBoldText=true; c.drawText(w.school.ifBlank { "School name" },28f,32f,paint)
-        paint.textSize=10f; paint.isFakeBoldText=false
-        c.drawText("Class: "+w.klass+"   Teacher: "+w.teacher+"   Date: "+w.date+"   Session: "+w.session+"   "+w.term,28f,52f,paint)
-        c.drawText("S/N     Student name     "+w.subjects.joinToString("       ") { it.take(8) }+"     Total",28f,78f,paint)
-        var y=98f
-        group.forEachIndexed { i,l ->
-            val marks=w.subjects.joinToString("       ") { score(l,it).toInt().toString() }
-            c.drawText((pageNo*w.rows+i+1).toString()+"       "+l.name.take(22)+"       "+marks+"       "+total(l).toInt(),28f,y,paint); y+=15f
-        }
-        c.drawText("Page "+(pageNo+1)+" of "+pages.size,760f,575f,paint); doc.finishPage(pg)
+private fun grade(mark: Double): String = when {
+    mark >= 70.0 -> "A"
+    mark >= 60.0 -> "B"
+    mark >= 50.0 -> "C"
+    mark >= 45.0 -> "D"
+    mark >= 40.0 -> "E"
+    else -> "F"
+}
+private fun remark(mark: Double): String = when {
+    mark >= 70.0 -> "Excellent"
+    mark >= 60.0 -> "Very Good"
+    mark >= 50.0 -> "Good"
+    mark >= 40.0 -> "Pass"
+    else -> "Needs Improvement"
+}
+private fun rankFor(w: Work, learnerIndex: Int): Int {
+    val target = total(w.learners[learnerIndex])
+    return 1 + w.learners.count { total(it) > target }
+}
+private fun exportHeaders(w: Work): List<String> {
+    val h = mutableListOf("S/N", "Student Name")
+    w.subjects.forEach { h.add(it + " CA"); h.add(it + " Exam"); h.add(it + " Total") }
+    h.add("Grand Total")
+    if ("Percentage" in w.options) h.add("Percentage")
+    if ("Average" in w.options) h.add("Average")
+    if ("Grade" in w.options) h.add("Grade")
+    if ("Points" in w.options) h.add("Points")
+    if ("Position" in w.options && w.kind == "broadsheet") h.add("Position")
+    if ("Remark" in w.options && w.kind == "broadsheet") h.add("Remark")
+    return h
+}
+private fun exportRow(w: Work, i: Int, l: Learner): List<String> {
+    val row = mutableListOf((i + 1).toString(), l.name)
+    w.subjects.forEach { s ->
+        row.add(l.marks[s]?.ca.orEmpty())
+        row.add(l.marks[s]?.exam.orEmpty())
+        row.add(score(l, s).toInt().toString())
     }
-    val out=ByteArrayOutputStream(); doc.writeTo(out); doc.close(); return out.toByteArray()
+    val sum = total(l)
+    val max = (w.subjects.size * 100).coerceAtLeast(1)
+    val pct = sum * 100.0 / max
+    row.add(sum.toInt().toString())
+    if ("Percentage" in w.options) row.add("%.1f%%".format(java.util.Locale.US, pct))
+    if ("Average" in w.options) row.add("%.1f".format(java.util.Locale.US, if (w.subjects.isEmpty()) 0.0 else sum / w.subjects.size))
+    if ("Grade" in w.options) row.add(grade(pct))
+    if ("Points" in w.options) row.add("%.1f".format(java.util.Locale.US, pct / 10.0))
+    if ("Position" in w.options && w.kind == "broadsheet") row.add(rankFor(w, i).toString())
+    if ("Remark" in w.options && w.kind == "broadsheet") row.add(remark(pct))
+    return row
+}
+private fun pdfBytes(w: Work): ByteArray {
+    val doc = PdfDocument()
+    val paint = Paint().apply { color = android.graphics.Color.BLACK; textSize = 7f }
+    val pages = w.learners.chunked(w.rows).ifEmpty { listOf(emptyList()) }
+    pages.forEachIndexed { pageNo, group ->
+        val pg = doc.startPage(PdfDocument.PageInfo.Builder(842, 595, pageNo + 1).create())
+        val c = pg.canvas
+        paint.textSize = 17f; paint.isFakeBoldText = true
+        c.drawText(w.school.ifBlank { "School name" }, 24f, 28f, paint)
+        paint.textSize = 8f; paint.isFakeBoldText = false
+        c.drawText("Class: " + w.klass + "   Teacher: " + w.teacher + "   Date: " + w.date + "   Students: " + w.learners.size + "   Session: " + w.session + "   " + w.term, 24f, 44f, paint)
+        val headers = exportHeaders(w)
+        val visible = headers.take(13)
+        val colWidth = 790f / visible.size.coerceAtLeast(1)
+        var x = 24f
+        paint.isFakeBoldText = true
+        visible.forEach { h -> c.drawText(h.take(15), x, 66f, paint); x += colWidth }
+        paint.isFakeBoldText = false
+        var y = 83f
+        group.forEachIndexed { i, l ->
+            val cells = exportRow(w, pageNo * w.rows + i, l).take(13)
+            x = 24f
+            cells.forEach { value -> c.drawText(value.take(15), x, y, paint); x += colWidth }
+            y += 14f
+        }
+        paint.textSize = 8f
+        c.drawText("Page " + (pageNo + 1) + " of " + pages.size, 770f, 580f, paint)
+        doc.finishPage(pg)
+    }
+    val out = ByteArrayOutputStream()
+    doc.writeTo(out); doc.close()
+    return out.toByteArray()
 }
 private fun xlsxBytes(w: Work): ByteArray {
-    val data=mutableListOf<List<String>>()
-    data.add(listOf(w.school,w.klass,w.teacher,w.session,w.term))
-    data.add(listOf("S/N","Student Name")+w.subjects+listOf("Total"))
-    w.learners.forEachIndexed { i,l -> data.add(listOf((i+1).toString(),l.name)+w.subjects.map { score(l,it).toInt().toString() }+listOf(total(l).toInt().toString())) }
-    fun esc(s:String)=s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\"","&quot;")
-    fun col(n:Int):String { var x=n; var r=""; while(x>0){ val k=(x-1)%26; r=('A'.code+k).toChar()+r; x=(x-1)/26 }; return r }
-    val sheet=buildString {
-        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""")
-        data.forEachIndexed { ri,row -> append("<row r=\""+(ri+1)+"\">"); row.forEachIndexed { ci,v -> append("<c r=\""+col(ci+1)+(ri+1)+"\" t=\"inlineStr\"><is><t>"+esc(v)+"</t></is></c>") }; append("</row>") }
-        append("</sheetData></worksheet>")
+    val data = mutableListOf<List<String>>()
+    data.add(listOf(w.school, "Class: " + w.klass, "Teacher: " + w.teacher, "Date: " + w.date, "Session: " + w.session, w.term, "Students: " + w.learners.size))
+    data.add(exportHeaders(w))
+    w.learners.forEachIndexed { i, l -> data.add(exportRow(w, i, l)) }
+    fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+    fun col(n: Int): String {
+        var x = n; var r = ""
+        while (x > 0) { val k = (x - 1) % 26; r = ('A'.code + k).toChar() + r; x = (x - 1) / 26 }
+        return r
     }
-    val out=ByteArrayOutputStream()
+    val sheet = buildString {
+        append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>""")
+        data.forEachIndexed { ri, row ->
+            append("<row r=\"" + (ri + 1) + "\">")
+            row.forEachIndexed { ci, v ->
+                val cell = col(ci + 1) + (ri + 1)
+                append("<c r=\"" + cell + "\" t=\"inlineStr\"><is><t>" + esc(v) + "</t></is></c>")
+            }
+            append("</row>")
+        }
+        append("</sheetData><autoFilter ref=\"A2:" + col(data.maxOfOrNull { it.size } ?: 1) + data.size + "\"/></worksheet>")
+    }
+    val out = ByteArrayOutputStream()
     ZipOutputStream(out).use { z ->
-        fun put(n:String,s:String){ z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray(Charsets.UTF_8)); z.closeEntry() }
-        put("[Content_Types].xml","""<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""")
-        put("_rels/.rels","""<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""")
-        put("xl/workbook.xml","""<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Result" sheetId="1" r:id="rId1"/></sheets></workbook>""")
-        put("xl/_rels/workbook.xml.rels","""<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""")
-        put("xl/worksheets/sheet1.xml",sheet)
+        fun put(n: String, s: String) { z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray(Charsets.UTF_8)); z.closeEntry() }
+        put("[Content_Types].xml", """<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>""")
+        put("_rels/.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>""")
+        put("xl/workbook.xml", """<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Result" sheetId="1" r:id="rId1"/></sheets></workbook>""")
+        put("xl/_rels/workbook.xml.rels", """<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>""")
+        put("xl/worksheets/sheet1.xml", sheet)
     }
     return out.toByteArray()
 }
