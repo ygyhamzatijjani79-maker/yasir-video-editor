@@ -186,19 +186,30 @@ fun MySchoolGy() {
                             }
                         }
                         1 -> {
-                            Text("Select subjects", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text("Selected: " + w.subjects.size, color = Purple, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search subjects...") }, singleLine = true)
-                            TextButton(onClick = { customDialog = true }) { Text("+ Add custom subject") }
-                            LazyColumn(Modifier.weight(1f)) {
-                                itemsIndexed(Subjects.filter { it.contains(filter, true) }) { _, s ->
-                                    Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else if (w.kind == "subject") { w.subjects.clear(); w.subjects.add(s) } else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Checkbox(w.subjects.contains(s), { checked -> if (checked) { if (w.kind == "subject") w.subjects.clear(); w.subjects.add(s) } else w.subjects.remove(s); persist(w) })
-                                        Text(s, color = Ink)
+                            if (w.kind == "subject") {
+                                Text("Subject name", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                EditField("Enter one subject name", w.subjects.firstOrNull().orEmpty()) { value ->
+                                    w.subjects.clear()
+                                    if (value.isNotBlank()) w.subjects.add(value.trim())
+                                    persist(w)
+                                }
+                                Text("Only one subject is used in this sheet.", color = Dim)
+                            } else {
+                                Text("Select subjects", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("Selected: " + w.subjects.size, color = Purple, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search subjects...") }, singleLine = true)
+                                TextButton(onClick = { customDialog = true }) { Text("+ Add custom subject") }
+                                LazyColumn(Modifier.weight(1f)) {
+                                    itemsIndexed((Subjects + w.subjects).distinct().filter { it.contains(filter, true) }) { _, s ->
+                                        Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Checkbox(w.subjects.contains(s), { checked -> if (checked) { if (!w.subjects.contains(s)) w.subjects.add(s) } else w.subjects.remove(s); persist(w) })
+                                            Text(s, color = Ink, modifier = Modifier.weight(1f))
+                                            if (w.subjects.contains(s)) Icon(Icons.Default.CheckCircle, null, tint = Purple)
+                                        }
                                     }
                                 }
+                                if (customDialog) AlertDialog(onDismissRequest = { customDialog = false }, title = { Text("Add custom subject") }, text = { OutlinedTextField(customSubject, { customSubject = it }, label = { Text("Subject name") }) }, confirmButton = { TextButton(onClick = { val s = customSubject.trim(); if (s.isNotBlank() && !w.subjects.contains(s)) w.subjects.add(s); filter = ""; customSubject = ""; persist(w); customDialog = false }) { Text("Add") } }, dismissButton = { TextButton(onClick = { customDialog = false }) { Text("Cancel") } })
                             }
-                            if (customDialog) AlertDialog(onDismissRequest = { customDialog = false }, title = { Text("Add custom subject") }, text = { OutlinedTextField(customSubject, { customSubject = it }, label = { Text("Subject name") }) }, confirmButton = { TextButton(onClick = { if (customSubject.isNotBlank() && !w.subjects.contains(customSubject.trim())) w.subjects.add(customSubject.trim()); customSubject = ""; persist(w); customDialog = false }) { Text("Add") } }, dismissButton = { TextButton(onClick = { customDialog = false }) { Text("Cancel") } })
                         }
                         2 -> {
                             Text("Result columns", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -246,12 +257,12 @@ fun MySchoolGy() {
                             if (learnerDialog) {
                                 AlertDialog(onDismissRequest = { learnerDialog = false }, title = { Text(if (learnerIndex < 0) "Add student" else "Edit student") }, text = {
                                     Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                                        OutlinedTextField(learnerDraft.name, { learnerDraft.name = it }, Modifier.fillMaxWidth(), label = { Text("Student name") })
+                                        OutlinedTextField(learnerDraft.name, { value -> learnerDraft = cloneLearner(learnerDraft).apply { name = value } }, Modifier.fillMaxWidth(), label = { Text("Student name") })
                                         w.subjects.forEach { s ->
                                             Text(s, color = Purple, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                OutlinedTextField(learnerDraft.marks[s]?.ca ?: "", { learnerDraft.marks.getOrPut(s) { Mark() }.ca = it }, Modifier.weight(1f), label = { Text("CA") })
-                                                OutlinedTextField(learnerDraft.marks[s]?.exam ?: "", { learnerDraft.marks.getOrPut(s) { Mark() }.exam = it }, Modifier.weight(1f), label = { Text("Exam") })
+                                                OutlinedTextField(learnerDraft.marks[s]?.ca ?: "", { value -> learnerDraft = cloneLearner(learnerDraft).apply { marks.getOrPut(s) { Mark() }.ca = value } }, Modifier.weight(1f), label = { Text("CA") })
+                                                OutlinedTextField(learnerDraft.marks[s]?.exam ?: "", { value -> learnerDraft = cloneLearner(learnerDraft).apply { marks.getOrPut(s) { Mark() }.exam = value } }, Modifier.weight(1f), label = { Text("Exam") })
                                             }
                                         }
                                     }
