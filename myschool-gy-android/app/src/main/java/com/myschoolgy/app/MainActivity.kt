@@ -284,8 +284,8 @@ fun MySchoolGy() {
                             Text("A4 Portrait • " + w.learners.size + " students • " + w.rows + " students per page", color = mutedInk, fontSize = 12.sp)
                             Text("Check the complete table before exporting. Use Next to continue to the export page.", color = mutedInk, fontSize = 12.sp)
                             val headers = exportHeaders(w)
-                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Purple.copy(.18f)).padding(vertical = 9.dp)) {
-                                headers.forEachIndexed { index, h -> Text(h, color = textInk, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (index == 0) 48.dp else if (index == 1) 160.dp else 100.dp).padding(horizontal = 5.dp)) }
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color.Black).padding(vertical = 9.dp)) {
+                                headers.forEachIndexed { index, h -> Text(h, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (index == 0) 48.dp else if (index == 1) 160.dp else 100.dp).padding(horizontal = 5.dp)) }
                             }
                             LazyColumn(Modifier.weight(1f)) {
                                 itemsIndexed(w.learners) { i, l ->
@@ -453,7 +453,7 @@ private fun pdfBytes(w: Work): ByteArray {
         paint.textSize = 6.5f; paint.isFakeBoldText = true
         headers.forEachIndexed { index, label ->
             val width = widths[index]
-            canvas.drawRect(x, y, x + width, y + headerHeight, Paint().apply { color = 0xFFE8E4EC.toInt(); style = Paint.Style.FILL })
+            canvas.drawRect(x, y, x + width, y + headerHeight, Paint().apply { color = android.graphics.Color.WHITE; style = Paint.Style.FILL })
             canvas.drawRect(x, y, x + width, y + headerHeight, Paint().apply { color = android.graphics.Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 0.45f })
             val txt = if (label.length > 16) label.take(15) else label
             canvas.drawText(txt, x + 2f, y + 17f, paint)
@@ -517,7 +517,7 @@ private fun xlsxBytes(w: Work): ByteArray {
         }
         append("</sheetData><autoFilter ref=\"A2:" + col(maxCols) + data.size + "\"/></worksheet>")
     }
-    val styles = """<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF5310A8"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEDE6F5"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFB7AFC2"/></left><right style="thin"><color rgb="FFB7AFC2"/></right><top style="thin"><color rgb="FFB7AFC2"/></top><bottom style="thin"><color rgb="FFB7AFC2"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="1" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"""
+    val styles = """<?xml version="1.0" encoding="UTF-8"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="10"/><name val="Arial"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF000000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border/><border><left style="thin"><color rgb="FFB7AFC2"/></left><right style="thin"><color rgb="FFB7AFC2"/></right><top style="thin"><color rgb="FFB7AFC2"/></top><bottom style="thin"><color rgb="FFB7AFC2"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="1" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"""
     val out = ByteArrayOutputStream()
     ZipOutputStream(out).use { z ->
         fun put(n: String, s: String) { z.putNextEntry(ZipEntry(n)); z.write(s.toByteArray(Charsets.UTF_8)); z.closeEntry() }
