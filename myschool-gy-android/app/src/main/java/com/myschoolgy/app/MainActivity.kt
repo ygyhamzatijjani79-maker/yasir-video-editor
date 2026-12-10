@@ -255,7 +255,7 @@ fun MySchoolGy() {
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(l.name, color = textInk, fontWeight = FontWeight.Bold)
-                                            Text("Total: " + total(l).toInt(), color = mutedInk, fontSize = 12.sp)
+                                            Text("Total: " + totalFor(w, l).toInt(), color = mutedInk, fontSize = 12.sp)
                                         }
                                         IconButton(onClick = { learnerIndex = i; learnerDraft = cloneLearner(l); learnerDialog = true }) { Icon(Icons.Default.Edit, null, tint = Purple) }
                                         IconButton(onClick = { w.learners.removeAt(i); persist(w) }) { Icon(Icons.Default.DeleteOutline, null, tint = Pink) }
@@ -326,6 +326,7 @@ private fun EditField(label: String, value: String, onChange: (String) -> Unit) 
 private fun cloneLearner(l: Learner) = Learner(l.name, l.marks.mapValues { Mark(it.value.ca,it.value.exam) }.toMutableMap())
 private fun score(l: Learner, s: String) = (l.marks[s]?.ca?.toDoubleOrNull() ?: 0.0) + (l.marks[s]?.exam?.toDoubleOrNull() ?: 0.0)
 private fun total(l: Learner) = l.marks.values.sumOf { (it.ca.toDoubleOrNull() ?: 0.0) + (it.exam.toDoubleOrNull() ?: 0.0) }
+private fun totalFor(w: Work, l: Learner): Double = if (w.kind == "subject") score(l, w.subjects.firstOrNull().orEmpty()) else w.subjects.sumOf { score(l, it) }
 
 private fun saveWorks(ctx: Context, list: List<Work>) {
     val a = JSONArray()
@@ -363,8 +364,8 @@ private fun remark(mark: Double): String = when {
     else -> "Needs Improvement"
 }
 private fun rankFor(w: Work, learnerIndex: Int): Int {
-    val target = total(w.learners[learnerIndex])
-    return 1 + w.learners.count { total(it) > target }
+    val target = totalFor(w, w.learners[learnerIndex])
+    return 1 + w.learners.count { totalFor(w, it) > target }
 }
 private fun exportHeaders(w: Work): List<String> {
     val h = mutableListOf("S/N", "Student Name")
@@ -398,7 +399,7 @@ private fun exportRow(w: Work, i: Int, l: Learner): List<String> {
         }
         if ("Total" in w.options) row.add(total(l).toInt().toString())
     }
-    val sum = if (w.kind == "subject") score(l, w.subjects.firstOrNull().orEmpty()) else total(l)
+    val sum = totalFor(w, l)
     val max = if (w.kind == "subject") 100.0 else (w.subjects.size * 100.0).coerceAtLeast(1.0)
     val pct = sum * 100.0 / max
     if ("Percentage" in w.options) row.add("%.1f%%".format(java.util.Locale.US, pct))
