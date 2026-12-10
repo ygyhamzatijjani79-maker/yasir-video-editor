@@ -119,8 +119,8 @@ fun MySchoolGy() {
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(24.dp))
                     Spacer(Modifier.height(24.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Tile("Subject\nScore Sheet", Purple, Modifier.weight(1f), textInk) { work = Work(kind = "subject"); step = 0 }
-                        Tile("Students’ Result\nBroadsheet", Pink, Modifier.weight(1f), textInk) { work = Work(kind = "broadsheet"); step = 0 }
+                        Tile("Subject\nScore Sheet", Purple, Modifier.weight(1f), textInk, panelBg) { work = Work(kind = "subject"); step = 0 }
+                        Tile("Students’ Result\nBroadsheet", Pink, Modifier.weight(1f), textInk, panelBg) { work = Work(kind = "broadsheet"); step = 0 }
                     }
                     Spacer(Modifier.height(16.dp))
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(Purple, Pink))))
@@ -327,8 +327,8 @@ fun MySchoolGy() {
 }
 
 @Composable
-private fun Tile(text: String, color: Color, modifier: Modifier, ink: Color, click: () -> Unit) {
-    Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(color, Panel, color.copy(.75f)))).border(1.5.dp, color, RoundedCornerShape(26.dp)).clickable { click() }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+private fun Tile(text: String, color: Color, modifier: Modifier, ink: Color, panel: Color, click: () -> Unit) {
+    Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(color, panel, color.copy(.75f)))).border(1.5.dp, color, RoundedCornerShape(26.dp)).clickable { click() }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Default.Description, null, tint = ink, modifier = Modifier.size(52.dp))
         Spacer(Modifier.height(12.dp))
         Text(text, color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
