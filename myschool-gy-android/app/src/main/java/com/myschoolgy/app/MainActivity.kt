@@ -137,19 +137,27 @@ fun MySchoolGy() {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Your saved work will appear here.", color = mutedInk) }
                     } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         itemsIndexed(recent) { _, w ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(panelBg).border(1.dp, if (w.kind == "subject") Purple.copy(.45f) else Pink.copy(.45f), RoundedCornerShape(20.dp)).clickable { work = w; step = 4 }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(panelBg).border(1.dp, if (w.kind == "subject") Purple.copy(.45f) else Pink.copy(.45f), RoundedCornerShape(20.dp)).combinedClickable(onClick = { work = w; step = 4 }, onLongClick = { projectTarget = w; projectNameDraft = w.projectName; projectDialog = true }).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(if (w.kind == "subject") Purple else Pink), contentAlignment = Alignment.Center) {
                                     Icon(if (w.kind == "subject") Icons.Default.Description else Icons.Default.BarChart, null, tint = Ink)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = textInk, fontWeight = FontWeight.Bold)
+                                    Text(w.projectName.ifBlank { if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet" }, color = textInk, fontWeight = FontWeight.Bold)
                                     Text(w.school.ifBlank { "Draft" } + " • " + w.learners.size + " students", color = mutedInk, fontSize = 12.sp)
                                 }
                                 Icon(Icons.Default.ChevronRight, null, tint = Ink)
                             }
                         }
                     }
+                    if (aboutDialog) AlertDialog(onDismissRequest = { aboutDialog = false }, title = { Text("About MySchool GY") }, text = { Text("MySchool GY is an offline school score sheet and students’ result broadsheet application. Your projects are stored on this device.") }, confirmButton = { TextButton(onClick = { aboutDialog = false }) { Text("OK") } })
+                    if (projectDialog && projectTarget != null) AlertDialog(
+                        onDismissRequest = { projectDialog = false },
+                        title = { Text("Manage project") },
+                        text = { OutlinedTextField(projectNameDraft, { projectNameDraft = it }, label = { Text("Project name (app only)") }, singleLine = true) },
+                        confirmButton = { Row { TextButton(onClick = { projectTarget?.let { target -> target.projectName = projectNameDraft.trim(); persist(target) }; projectDialog = false }) { Text("Rename") }; TextButton(onClick = { projectTarget?.let { target -> works.removeAll { it.id == target.id }; saveWorks(ctx, works); revision++ }; projectDialog = false }) { Text("Delete") } } },
+                        dismissButton = { TextButton(onClick = { projectDialog = false }) { Text("Cancel") } }
+                    )
                 }
             } else {
                 val w = work!!
@@ -314,7 +322,7 @@ private fun total(l: Learner) = l.marks.values.sumOf { (it.ca.toDoubleOrNull() ?
 private fun saveWorks(ctx: Context, list: List<Work>) {
     val a = JSONArray()
     list.forEach { w ->
-        val o = JSONObject().put("id",w.id).put("kind",w.kind).put("school",w.school).put("klass",w.klass).put("teacher",w.teacher).put("date",w.date).put("count",w.count).put("session",w.session).put("term",w.term).put("rows",w.rows)
+        val o = JSONObject().put("id",w.id).put("kind",w.kind).put("projectName",w.projectName).put("school",w.school).put("klass",w.klass).put("teacher",w.teacher).put("date",w.date).put("count",w.count).put("session",w.session).put("term",w.term).put("rows",w.rows)
         val ss=JSONArray(); w.subjects.forEach { ss.put(it) }; o.put("subjects",ss)
         val oo=JSONArray(); w.options.forEach { oo.put(it) }; o.put("options",oo)
         val pp=JSONArray(); w.learners.forEach { l -> val lo=JSONObject().put("name",l.name); val mm=JSONObject(); l.marks.forEach { (s,m) -> mm.put(s,JSONObject().put("ca",m.ca).put("exam",m.exam)) }; lo.put("marks",mm); pp.put(lo) }; o.put("learners",pp); a.put(o)
@@ -324,7 +332,7 @@ private fun saveWorks(ctx: Context, list: List<Work>) {
 private fun readWorks(ctx: Context): List<Work> = try {
     val a=JSONArray(ctx.getSharedPreferences("myschoolgy",Context.MODE_PRIVATE).getString("works","[]"))
     (0 until a.length()).map { i ->
-        val o=a.getJSONObject(i); val w=Work(id=o.optLong("id"),kind=o.optString("kind"),school=o.optString("school"),klass=o.optString("klass"),teacher=o.optString("teacher"),date=o.optString("date"),count=o.optString("count"),session=o.optString("session"),term=o.optString("term"),rows=o.optInt("rows",30))
+        val o=a.getJSONObject(i); val w=Work(id=o.optLong("id"),kind=o.optString("kind"),projectName=o.optString("projectName"),school=o.optString("school"),klass=o.optString("klass"),teacher=o.optString("teacher"),date=o.optString("date"),count=o.optString("count"),session=o.optString("session"),term=o.optString("term"),rows=o.optInt("rows",30))
         val ss=o.optJSONArray("subjects")?:JSONArray(); for(j in 0 until ss.length()) w.subjects.add(ss.getString(j))
         val oo=o.optJSONArray("options")?:JSONArray(); for(j in 0 until oo.length()) w.options.add(oo.getString(j))
         val pp=o.optJSONArray("learners")?:JSONArray(); for(j in 0 until pp.length()) { val lo=pp.getJSONObject(j); val l=Learner(lo.optString("name")); val mm=lo.optJSONObject("marks")?:JSONObject(); mm.keys().forEach { k -> val m=mm.getJSONObject(k); l.marks[k]=Mark(m.optString("ca"),m.optString("exam")) }; w.learners.add(l) }; w
