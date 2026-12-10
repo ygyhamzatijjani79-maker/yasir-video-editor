@@ -169,6 +169,8 @@ fun MySchoolGy() {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = textInk) }
                             DropdownMenu(menu, { menu = false }) {
+                                DropdownMenuItem(text = { Text(if (isDark) "Light appearance" else "Dark appearance") }, onClick = { isDark = !isDark; ctx.getSharedPreferences("myschoolgy", Context.MODE_PRIVATE).edit().putBoolean("dark", isDark).apply(); menu = false })
+                                DropdownMenuItem(text = { Text("About MySchool GY") }, onClick = { aboutDialog = true; menu = false })
                                 DropdownMenuItem(text = { Text("Preview") }, onClick = { persist(w); step = 5; menu = false })
                                 DropdownMenuItem(text = { Text("Export as PDF") }, onClick = { persist(w); pdf.launch("MySchool-GY-Result.pdf"); menu = false })
                                 DropdownMenuItem(text = { Text("Export as Excel (.xlsx)") }, onClick = { persist(w); xlsx.launch("MySchool-GY-Result.xlsx"); menu = false })
@@ -312,6 +314,7 @@ fun MySchoolGy() {
                             Text("PDF page size: A4 Portrait. Excel columns have separate widths and formatted headings.", color = mutedInk)
                         }
                     }
+                    if (aboutDialog) AlertDialog(onDismissRequest = { aboutDialog = false }, title = { Text("About MySchool GY") }, text = { Text("MySchool GY is an offline school score sheet and students’ result broadsheet application. Your projects are stored on this device.") }, confirmButton = { TextButton(onClick = { aboutDialog = false }) { Text("OK") } })
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (step > 0) OutlinedButton(onClick = { step--; persist(w) }, Modifier.weight(1f)) { Text("Back") }
