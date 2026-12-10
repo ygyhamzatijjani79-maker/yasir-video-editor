@@ -104,7 +104,7 @@ fun MySchoolGy() {
             if (work == null) {
                 Column(Modifier.fillMaxSize().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("MySchool GY", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("MySchool GY", color = textInk, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.weight(1f))
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
@@ -118,8 +118,8 @@ fun MySchoolGy() {
                     OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search...") }, leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(24.dp))
                     Spacer(Modifier.height(24.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Tile("Subject\nScore Sheet", Purple, Modifier.weight(1f)) { work = Work(kind = "subject"); step = 0 }
-                        Tile("Students’ Result\nBroadsheet", Pink, Modifier.weight(1f)) { work = Work(kind = "broadsheet"); step = 0 }
+                        Tile("Subject\nScore Sheet", Purple, Modifier.weight(1f), textInk) { work = Work(kind = "subject"); step = 0 }
+                        Tile("Students’ Result\nBroadsheet", Pink, Modifier.weight(1f), textInk) { work = Work(kind = "broadsheet"); step = 0 }
                     }
                     Spacer(Modifier.height(16.dp))
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(Purple, Pink))))
@@ -127,24 +127,24 @@ fun MySchoolGy() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.History, null, tint = Ink, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(10.dp))
-                        Text("Recent Activities", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("Recent Activities", color = textInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("View All  ›", color = Purple, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(12.dp))
                     val recent = works.filter { it.school.contains(search, true) || (if (it.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet").contains(search, true) }
                     if (recent.isEmpty()) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Your saved work will appear here.", color = Dim) }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Your saved work will appear here.", color = mutedInk) }
                     } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         itemsIndexed(recent) { _, w ->
-                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Panel).border(1.dp, if (w.kind == "subject") Purple.copy(.45f) else Pink.copy(.45f), RoundedCornerShape(20.dp)).clickable { work = w; step = 4 }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(panelBg).border(1.dp, if (w.kind == "subject") Purple.copy(.45f) else Pink.copy(.45f), RoundedCornerShape(20.dp)).clickable { work = w; step = 4 }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(if (w.kind == "subject") Purple else Pink), contentAlignment = Alignment.Center) {
                                     Icon(if (w.kind == "subject") Icons.Default.Description else Icons.Default.BarChart, null, tint = Ink)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = Ink, fontWeight = FontWeight.Bold)
-                                    Text(w.school.ifBlank { "Draft" } + " • " + w.learners.size + " students", color = Dim, fontSize = 12.sp)
+                                    Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = textInk, fontWeight = FontWeight.Bold)
+                                    Text(w.school.ifBlank { "Draft" } + " • " + w.learners.size + " students", color = mutedInk, fontSize = 12.sp)
                                 }
                                 Icon(Icons.Default.ChevronRight, null, tint = Ink)
                             }
@@ -156,7 +156,7 @@ fun MySchoolGy() {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { if (step > 0) step-- else { persist(w); work = null } }) { Icon(Icons.Default.ArrowBack, null, tint = Ink) }
-                        Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = textInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
                             DropdownMenu(menu, { menu = false }) {
@@ -166,19 +166,19 @@ fun MySchoolGy() {
                             }
                         }
                     }
-                    Text("Step " + (step + 1) + " of 6", color = Dim, fontSize = 12.sp)
+                    Text("Step " + (step + 1) + " of 6", color = mutedInk, fontSize = 12.sp)
                     LinearProgressIndicator(progress = { (step + 1) / 6f }, modifier = Modifier.fillMaxWidth(), color = Purple)
                     Spacer(Modifier.height(16.dp))
                     when (step) {
                         0 -> {
-                            Text("School information", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("School information", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             EditField("School name", w.school) { w.school = it; persist(w) }
                             EditField("Class / arm", w.klass) { w.klass = it; persist(w) }
                             EditField("Teacher's name", w.teacher) { w.teacher = it; persist(w) }
                             EditField("Date", w.date) { w.date = it; persist(w) }
                             EditField("Number of students", w.count) { w.count = it; persist(w) }
                             EditField("Academic session", w.session) { w.session = it; persist(w) }
-                            Text("Term", color = Ink, fontWeight = FontWeight.Bold)
+                            Text("Term", color = textInk, fontWeight = FontWeight.Bold)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf("First Term","Second Term","Third Term").forEach { t ->
                                     FilterChip(w.term == t, { w.term = t; persist(w) }, label = { Text(t) })
@@ -187,15 +187,15 @@ fun MySchoolGy() {
                         }
                         1 -> {
                             if (w.kind == "subject") {
-                                Text("Subject name", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("Subject name", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 EditField("Enter one subject name", w.subjects.firstOrNull().orEmpty()) { value ->
                                     w.subjects.clear()
                                     if (value.isNotBlank()) w.subjects.add(value.trim())
                                     persist(w)
                                 }
-                                Text("Only one subject is used in this sheet.", color = Dim)
+                                Text("Only one subject is used in this sheet.", color = mutedInk)
                             } else {
-                                Text("Select subjects", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("Select subjects", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                                 Text("Selected: " + w.subjects.size, color = Purple, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search subjects...") }, singleLine = true)
                                 TextButton(onClick = { customDialog = true }) { Text("+ Add custom subject") }
@@ -203,7 +203,7 @@ fun MySchoolGy() {
                                     itemsIndexed((Subjects + w.subjects).distinct().filter { it.contains(filter, true) }) { _, s ->
                                         Row(Modifier.fillMaxWidth().clickable { if (w.subjects.contains(s)) w.subjects.remove(s) else w.subjects.add(s); persist(w) }.padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Checkbox(w.subjects.contains(s), { checked -> if (checked) { if (!w.subjects.contains(s)) w.subjects.add(s) } else w.subjects.remove(s); persist(w) })
-                                            Text(s, color = Ink, modifier = Modifier.weight(1f))
+                                            Text(s, color = textInk, modifier = Modifier.weight(1f))
                                             if (w.subjects.contains(s)) Icon(Icons.Default.CheckCircle, null, tint = Purple)
                                         }
                                     }
@@ -212,42 +212,42 @@ fun MySchoolGy() {
                             }
                         }
                         2 -> {
-                            Text("Result columns", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text("All optional columns are off by default.", color = Dim)
+                            Text("Result columns", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("All optional columns are off by default.", color = mutedInk)
                             val opts = if (w.kind == "subject") listOf("Grade","Percentage","Total","Average","Points") else listOf("Grade","Percentage","Total","Average","Points","Position","Remark")
                             opts.forEach { opt ->
                                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(opt, color = Ink, modifier = Modifier.weight(1f))
+                                    Text(opt, color = textInk, modifier = Modifier.weight(1f))
                                     Switch(w.options.contains(opt), { on -> if (on) w.options.add(opt) else w.options.remove(opt); persist(w) })
                                 }
-                                HorizontalDivider(color = Dim.copy(.2f))
+                                HorizontalDivider(color = mutedInk.copy(.2f))
                             }
                         }
                         3 -> {
-                            Text("Rows per printed page", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("Rows per printed page", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             listOf(20,25,30,35).forEach { n ->
                                 Row(Modifier.fillMaxWidth().clickable { w.rows = n; persist(w) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(n.toString() + " students per page", color = Ink, modifier = Modifier.weight(1f))
+                                    Text(n.toString() + " students per page", color = textInk, modifier = Modifier.weight(1f))
                                     RadioButton(w.rows == n, { w.rows = n; persist(w) })
                                 }
                             }
-                            Text("Serial numbers continue across pages.", color = Dim)
+                            Text("Serial numbers continue across pages.", color = mutedInk)
                         }
                         4 -> {
-                            Text("Student scores", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text("Student count: " + w.learners.size + " • Autosaved on each change", color = Dim)
+                            Text("Student scores", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("Student count: " + w.learners.size + " • Autosaved on each change", color = mutedInk)
                             Button(onClick = { learnerIndex = -1; learnerDraft = Learner(marks = w.subjects.associateWith { Mark() }.toMutableMap()); learnerDialog = true }, Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
                                 Icon(Icons.Default.Add, null); Text("  Add student")
                             }
                             Spacer(Modifier.height(8.dp))
                             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 itemsIndexed(w.learners) { i, l ->
-                                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Row(Modifier.fillMaxWidth().background(panelBg, RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text((i + 1).toString() + ".", color = Purple, fontWeight = FontWeight.Bold)
                                         Spacer(Modifier.width(8.dp))
                                         Column(Modifier.weight(1f)) {
-                                            Text(l.name, color = Ink, fontWeight = FontWeight.Bold)
-                                            Text("Total: " + total(l).toInt(), color = Dim, fontSize = 12.sp)
+                                            Text(l.name, color = textInk, fontWeight = FontWeight.Bold)
+                                            Text("Total: " + total(l).toInt(), color = mutedInk, fontSize = 12.sp)
                                         }
                                         IconButton(onClick = { learnerIndex = i; learnerDraft = cloneLearner(l); learnerDialog = true }) { Icon(Icons.Default.Edit, null, tint = Purple) }
                                         IconButton(onClick = { w.learners.removeAt(i); persist(w) }) { Icon(Icons.Default.DeleteOutline, null, tint = Pink) }
@@ -270,16 +270,16 @@ fun MySchoolGy() {
                             }
                         }
                         5 -> {
-                            Text("Preview", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(w.school + " • " + w.klass + " • " + w.session + " • " + w.term, color = Dim)
+                            Text("Preview", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text(w.school + " • " + w.klass + " • " + w.session + " • " + w.term, color = mutedInk)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { pdf.launch("MySchool-GY-Result.pdf") }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("PDF") }
                                 Button(onClick = { xlsx.launch("MySchool-GY-Result.xlsx") }, colors = ButtonDefaults.buttonColors(containerColor = Pink)) { Text("Excel .xlsx") }
                             }
                             LazyColumn(Modifier.weight(1f)) {
                                 itemsIndexed(w.learners) { i, l ->
-                                    Text((i + 1).toString() + ". " + l.name + "   " + w.subjects.joinToString(" | ") { s -> s + ": " + score(l,s).toInt() } + "   Total: " + total(l).toInt(), color = Ink, modifier = Modifier.padding(vertical = 6.dp))
-                                    HorizontalDivider(color = Dim.copy(.2f))
+                                    Text((i + 1).toString() + ". " + l.name + "   " + w.subjects.joinToString(" | ") { s -> s + ": " + score(l,s).toInt() } + "   Total: " + total(l).toInt(), color = textInk, modifier = Modifier.padding(vertical = 6.dp))
+                                    HorizontalDivider(color = mutedInk.copy(.2f))
                                 }
                             }
                         }
@@ -296,11 +296,11 @@ fun MySchoolGy() {
 }
 
 @Composable
-private fun Tile(text: String, color: Color, modifier: Modifier, click: () -> Unit) {
+private fun Tile(text: String, color: Color, modifier: Modifier, ink: Color, click: () -> Unit) {
     Column(modifier.aspectRatio(1f).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(color, Panel, color.copy(.75f)))).border(1.5.dp, color, RoundedCornerShape(26.dp)).clickable { click() }.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Icon(Icons.Default.Description, null, tint = Ink, modifier = Modifier.size(52.dp))
+        Icon(Icons.Default.Description, null, tint = ink, modifier = Modifier.size(52.dp))
         Spacer(Modifier.height(12.dp))
-        Text(text, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
+        Text(text, color = ink, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
     }
 }
 @Composable
