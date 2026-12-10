@@ -280,13 +280,20 @@ fun MySchoolGy() {
                         5 -> {
                             Text("Preview", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                             Text(w.school + " • " + w.klass + " • " + w.session + " • " + w.term, color = mutedInk)
+                            Text("A4 Portrait • " + w.learners.size + " students • " + w.rows + " students per page", color = mutedInk, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { pdf.launch("MySchool-GY-Result.pdf") }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("PDF") }
                                 Button(onClick = { xlsx.launch("MySchool-GY-Result.xlsx") }, colors = ButtonDefaults.buttonColors(containerColor = Pink)) { Text("Excel .xlsx") }
                             }
+                            val headers = exportHeaders(w)
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Purple.copy(.18f)).padding(vertical = 9.dp)) {
+                                headers.forEachIndexed { index, h -> Text(h, color = textInk, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (index == 0) 48.dp else if (index == 1) 160.dp else 100.dp).padding(horizontal = 5.dp)) }
+                            }
                             LazyColumn(Modifier.weight(1f)) {
                                 itemsIndexed(w.learners) { i, l ->
-                                    Text((i + 1).toString() + ". " + l.name + "   " + w.subjects.joinToString(" | ") { s -> s + ": " + score(l,s).toInt() } + "   Total: " + total(l).toInt(), color = textInk, modifier = Modifier.padding(vertical = 6.dp))
+                                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 7.dp)) {
+                                        exportRow(w, i, l).forEachIndexed { index, value -> Text(value, color = textInk, modifier = Modifier.width(if (index == 0) 48.dp else if (index == 1) 160.dp else 100.dp).padding(horizontal = 5.dp)) }
+                                    }
                                     HorizontalDivider(color = mutedInk.copy(.2f))
                                 }
                             }
