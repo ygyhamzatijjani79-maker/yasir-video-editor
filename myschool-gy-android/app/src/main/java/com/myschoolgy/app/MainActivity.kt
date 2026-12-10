@@ -174,8 +174,8 @@ fun MySchoolGy() {
                             }
                         }
                     }
-                    Text("Step " + (step + 1) + " of 6", color = mutedInk, fontSize = 12.sp)
-                    LinearProgressIndicator(progress = { (step + 1) / 6f }, modifier = Modifier.fillMaxWidth(), color = Purple)
+                    Text("Step " + (step + 1) + " of 7", color = mutedInk, fontSize = 12.sp)
+                    LinearProgressIndicator(progress = { (step + 1) / 7f }, modifier = Modifier.fillMaxWidth(), color = Purple)
                     Spacer(Modifier.height(16.dp))
                     when (step) {
                         0 -> {
@@ -282,10 +282,7 @@ fun MySchoolGy() {
                             Text(w.school + " • " + w.klass + " • " + w.teacher + " • " + w.date, color = mutedInk)
                             Text(w.session + " • " + w.term + " • " + w.learners.size + " students", color = mutedInk)
                             Text("A4 Portrait • " + w.learners.size + " students • " + w.rows + " students per page", color = mutedInk, fontSize = 12.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { pdf.launch("MySchool-GY-Result.pdf") }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("PDF") }
-                                Button(onClick = { xlsx.launch("MySchool-GY-Result.xlsx") }, colors = ButtonDefaults.buttonColors(containerColor = Pink)) { Text("Excel .xlsx") }
-                            }
+                            Text("Check the complete table before exporting. Use Next to continue to the export page.", color = mutedInk, fontSize = 12.sp)
                             val headers = exportHeaders(w)
                             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Purple.copy(.18f)).padding(vertical = 9.dp)) {
                                 headers.forEachIndexed { index, h -> Text(h, color = textInk, fontWeight = FontWeight.Bold, modifier = Modifier.width(if (index == 0) 48.dp else if (index == 1) 160.dp else 100.dp).padding(horizontal = 5.dp)) }
@@ -299,11 +296,25 @@ fun MySchoolGy() {
                                 }
                             }
                         }
+                        6 -> {
+                            Text("Export result", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            Text("Choose the document format. Both files are created on this device.", color = mutedInk)
+                            Spacer(Modifier.height(18.dp))
+                            Button(onClick = { pdf.launch("MySchool-GY-Result.pdf") }, Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = Purple)) {
+                                Icon(Icons.Default.PictureAsPdf, null); Text("  Export as PDF")
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Button(onClick = { xlsx.launch("MySchool-GY-Result.xlsx") }, Modifier.fillMaxWidth().height(58.dp), colors = ButtonDefaults.buttonColors(containerColor = Pink)) {
+                                Icon(Icons.Default.TableChart, null); Text("  Export as Excel (.xlsx)")
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            Text("PDF page size: A4 Portrait. Excel columns have separate widths and formatted headings.", color = mutedInk)
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (step > 0) OutlinedButton(onClick = { step--; persist(w) }, Modifier.weight(1f)) { Text("Back") }
-                        Button(onClick = { persist(w); if (step < 5) step++ else work = null }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text(if (step == 5) "Done" else "Next") }
+                        Button(onClick = { persist(w); if (step < 6) step++ else work = null }, Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text(if (step == 6) "Done" else if (step == 5) "Export" else "Next") }
                     }
                 }
             }
