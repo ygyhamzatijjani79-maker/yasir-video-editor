@@ -352,8 +352,14 @@ private fun rankFor(w: Work, learnerIndex: Int): Int {
 }
 private fun exportHeaders(w: Work): List<String> {
     val h = mutableListOf("S/N", "Student Name")
-    w.subjects.forEach { h.add(it + " CA"); h.add(it + " Exam"); h.add(it + " Total") }
-    h.add("Grand Total")
+    if (w.kind == "subject") {
+        h.add("CA")
+        h.add("Exam")
+        if ("Total" in w.options) h.add("Total")
+    } else {
+        w.subjects.forEach { h.add(it) }
+        if ("Total" in w.options) h.add("Grand Total")
+    }
     if ("Percentage" in w.options) h.add("Percentage")
     if ("Average" in w.options) h.add("Average")
     if ("Grade" in w.options) h.add("Grade")
@@ -364,17 +370,23 @@ private fun exportHeaders(w: Work): List<String> {
 }
 private fun exportRow(w: Work, i: Int, l: Learner): List<String> {
     val row = mutableListOf((i + 1).toString(), l.name)
-    w.subjects.forEach { s ->
+    if (w.kind == "subject") {
+        val s = w.subjects.firstOrNull().orEmpty()
         row.add(l.marks[s]?.ca.orEmpty())
         row.add(l.marks[s]?.exam.orEmpty())
-        row.add(score(l, s).toInt().toString())
+        if ("Total" in w.options) row.add(score(l, s).toInt().toString())
+    } else {
+        w.subjects.forEach { s ->
+            val m = l.marks[s]
+            row.add(if (m == null) "" else "${m.ca}/${m.exam}/${score(l, s).toInt()}")
+        }
+        if ("Total" in w.options) row.add(total(l).toInt().toString())
     }
-    val sum = total(l)
-    val max = (w.subjects.size * 100).coerceAtLeast(1)
+    val sum = if (w.kind == "subject") score(l, w.subjects.firstOrNull().orEmpty()) else total(l)
+    val max = if (w.kind == "subject") 100.0 else (w.subjects.size * 100.0).coerceAtLeast(1.0)
     val pct = sum * 100.0 / max
-    row.add(sum.toInt().toString())
     if ("Percentage" in w.options) row.add("%.1f%%".format(java.util.Locale.US, pct))
-    if ("Average" in w.options) row.add("%.1f".format(java.util.Locale.US, if (w.subjects.isEmpty()) 0.0 else sum / w.subjects.size))
+    if ("Average" in w.options) row.add("%.1f".format(java.util.Locale.US, if (w.kind == "subject" || w.subjects.isEmpty()) sum else sum / w.subjects.size))
     if ("Grade" in w.options) row.add(grade(pct))
     if ("Points" in w.options) row.add("%.1f".format(java.util.Locale.US, pct / 10.0))
     if ("Position" in w.options && w.kind == "broadsheet") row.add(rankFor(w, i).toString())
@@ -383,37 +395,68 @@ private fun exportRow(w: Work, i: Int, l: Learner): List<String> {
 }
 private fun pdfBytes(w: Work): ByteArray {
     val doc = PdfDocument()
-    val paint = Paint().apply { color = android.graphics.Color.BLACK; textSize = 7f }
+    val pageWidth = 595
+    val pageHeight = 842
+    val margin = 24f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.BLACK; textSize = 7f }
     val pages = w.learners.chunked(w.rows).ifEmpty { listOf(emptyList()) }
     pages.forEachIndexed { pageNo, group ->
-        val pg = doc.startPage(PdfDocument.PageInfo.Builder(842, 595, pageNo + 1).create())
-        val c = pg.canvas
-        paint.textSize = 17f; paint.isFakeBoldText = true
-        c.drawText(w.school.ifBlank { "School name" }, 24f, 28f, paint)
+        val page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo + 1).create())
+        val canvas = page.canvas
+        paint.textSize = 15f; paint.isFakeBoldText = true
+        canvas.drawText(w.school.ifBlank { "School name" }, margin,  thirty(30f), paint)
         paint.textSize = 8f; paint.isFakeBoldText = false
-        c.drawText("Class: " + w.klass + "   Teacher: " + w.teacher + "   Date: " + w.date + "   Students: " + w.learners.size + "   Session: " + w.session + "   " + w.term, 24f, 44f, paint)
+        val info = "Class: ${w.klass}   Teacher: ${w.teacher}   Date: ${w.date}"
+        canvas.drawText(info.take(105), margin, 48f, paint)
+        canvas.drawText("Students: ${w.learners.size}   Session: ${w.session}   ${w.term}", margin, 61f, paint)
         val headers = exportHeaders(w)
-        val visible = headers.take(13)
-        val colWidth = 790f / visible.size.coerceAtLeast(1)
-        var x = 24f
-        paint.isFakeBoldText = true
-        visible.forEach { h -> c.drawText(h.take(15), x, 66f, paint); x += colWidth }
+        val weights = headers.mapIndexed { index, _ -> when {
+            index == 0 -> 26f
+            index == 1 -> 112f
+            else -> 1f
+        } }
+        val fixed = weights.sum()
+        val flexible = (pageWidth - margin * 2 - fixed).coerceAtLeast(1f)
+        val totalWeight = headers.size - 2
+        val widths = weights.mapIndexed { index, weight -> if (index < 2) weight else flexible / totalWeight.coerceAtLeast(1) }
+        var x = margin
+        var y = 88f
+        val headerHeight = 28f
+        paint.textSize = 6.5f; paint.isFakeBoldText = true
+        headers.forEachIndexed { index, label ->
+            val width = widths[index]
+            canvas.drawRect(x, y, x + width, y + headerHeight, Paint().apply { color = 0xFFE8E4EC.toInt(); style = Paint.Style.FILL })
+            canvas.drawRect(x, y, x + width, y + headerHeight, Paint().apply { color = android.graphics.Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 0.45f })
+            val txt = if (label.length > 16) label.take(15) else label
+            canvas.drawText(txt, x + 2f, y + 17f, paint)
+            x += width
+        }
+        y += headerHeight
+        val rowHeight = ((pageHeight - y - 35f) / w.rows.coerceAtLeast(1)).coerceIn(12f, 25f)
         paint.isFakeBoldText = false
-        var y = 83f
-        group.forEachIndexed { i, l ->
-            val cells = exportRow(w, pageNo * w.rows + i, l).take(13)
-            x = 24f
-            cells.forEach { value -> c.drawText(value.take(15), x, y, paint); x += colWidth }
-            y += 14f
+        group.forEachIndexed { localIndex, learner ->
+            val values = exportRow(w, pageNo * w.rows + localIndex, learner)
+            x = margin
+            values.forEachIndexed { index, value ->
+                val width = widths.getOrElse(index) { 20f }
+                canvas.drawRect(x, y, x + width, y + rowHeight, Paint().apply { color = android.graphics.Color.BLACK; style = Paint.Style.STROKE; strokeWidth = 0.35f })
+                val maxChars = (width / 3.2f).toInt().coerceAtLeast(1)
+                val lines = value.chunked(maxChars).take(2)
+                paint.textSize = minOf(7f, (width / 3.4f).coerceAtLeast(4f))
+                lines.forEachIndexed { line, txt -> canvas.drawText(txt, x + 2f, y + 8f + line * 7f, paint) }
+                x += width
+            }
+            y += rowHeight
         }
         paint.textSize = 8f
-        c.drawText("Page " + (pageNo + 1) + " of " + pages.size, 770f, 580f, paint)
-        doc.finishPage(pg)
+        canvas.drawText("Page ${pageNo + 1} of ${pages.size}", pageWidth - 80f, pageHeight - 16f, paint)
+        doc.finishPage(page)
     }
     val out = ByteArrayOutputStream()
     doc.writeTo(out); doc.close()
     return out.toByteArray()
 }
+private fun thirty(value: Float) = value
 private fun xlsxBytes(w: Work): ByteArray {
     val data = mutableListOf<List<String>>()
     data.add(listOf(w.school, "Class: " + w.klass, "Teacher: " + w.teacher, "Date: " + w.date, "Session: " + w.session, w.term, "Students: " + w.learners.size))
