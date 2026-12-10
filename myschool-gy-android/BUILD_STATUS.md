@@ -1,1 +1,1 @@
-Build pipeline registered on the default branch. This commit triggers APK compilation.
+Updated source export calculations. GitHub Actions build requested for verification.
