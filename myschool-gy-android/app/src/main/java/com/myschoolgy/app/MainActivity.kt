@@ -107,7 +107,7 @@ fun MySchoolGy() {
                         Text("MySchool GY", color = textInk, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
                         Spacer(Modifier.weight(1f))
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = textInk) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text(if (isDark) "Light appearance" else "Dark appearance") }, onClick = { isDark = !isDark; ctx.getSharedPreferences("myschoolgy", Context.MODE_PRIVATE).edit().putBoolean("dark", isDark).apply(); menu = false })
                                 DropdownMenuItem(text = { Text("About MySchool GY") }, onClick = { aboutDialog = true; menu = false })
@@ -125,28 +125,28 @@ fun MySchoolGy() {
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(Purple, Pink))))
                     Spacer(Modifier.height(22.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.History, null, tint = Ink, modifier = Modifier.size(30.dp))
+                        Icon(Icons.Default.History, null, tint = textInk, modifier = Modifier.size(30.dp))
                         Spacer(Modifier.width(10.dp))
                         Text("Recent Activities", color = textInk, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text("View All  ›", color = Purple, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(12.dp))
-                    val recent = works.filter { it.school.contains(search, true) || (if (it.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet").contains(search, true) }
+                    val recent = works.filter { it.school.contains(search, true) || it.projectName.contains(search, true) || (if (it.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet").contains(search, true) }
                     if (recent.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Your saved work will appear here.", color = mutedInk) }
                     } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         itemsIndexed(recent) { _, w ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(panelBg).border(1.dp, if (w.kind == "subject") Purple.copy(.45f) else Pink.copy(.45f), RoundedCornerShape(20.dp)).combinedClickable(onClick = { work = w; step = 4 }, onLongClick = { projectTarget = w; projectNameDraft = w.projectName; projectDialog = true }).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(if (w.kind == "subject") Purple else Pink), contentAlignment = Alignment.Center) {
-                                    Icon(if (w.kind == "subject") Icons.Default.Description else Icons.Default.BarChart, null, tint = Ink)
+                                    Icon(if (w.kind == "subject") Icons.Default.Description else Icons.Default.BarChart, null, tint = textInk)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(w.projectName.ifBlank { if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet" }, color = textInk, fontWeight = FontWeight.Bold)
                                     Text(w.school.ifBlank { "Draft" } + " • " + w.learners.size + " students", color = mutedInk, fontSize = 12.sp)
                                 }
-                                Icon(Icons.Default.ChevronRight, null, tint = Ink)
+                                Icon(Icons.Default.ChevronRight, null, tint = textInk)
                             }
                         }
                     }
@@ -163,10 +163,10 @@ fun MySchoolGy() {
                 val w = work!!
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { if (step > 0) step-- else { persist(w); work = null } }) { Icon(Icons.Default.ArrowBack, null, tint = Ink) }
+                        IconButton(onClick = { if (step > 0) step-- else { persist(w); work = null } }) { Icon(Icons.Default.ArrowBack, null, tint = textInk) }
                         Text(if (w.kind == "subject") "Subject Score Sheet" else "Students’ Result Broadsheet", color = textInk, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Box {
-                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
+                            IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = textInk) }
                             DropdownMenu(menu, { menu = false }) {
                                 DropdownMenuItem(text = { Text("Preview") }, onClick = { persist(w); step = 5; menu = false })
                                 DropdownMenuItem(text = { Text("Export as PDF") }, onClick = { persist(w); pdf.launch("MySchool-GY-Result.pdf"); menu = false })
@@ -279,7 +279,8 @@ fun MySchoolGy() {
                         }
                         5 -> {
                             Text("Preview", color = textInk, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                            Text(w.school + " • " + w.klass + " • " + w.session + " • " + w.term, color = mutedInk)
+                            Text(w.school + " • " + w.klass + " • " + w.teacher + " • " + w.date, color = mutedInk)
+                            Text(w.session + " • " + w.term + " • " + w.learners.size + " students", color = mutedInk)
                             Text("A4 Portrait • " + w.learners.size + " students • " + w.rows + " students per page", color = mutedInk, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { pdf.launch("MySchool-GY-Result.pdf") }, colors = ButtonDefaults.buttonColors(containerColor = Purple)) { Text("PDF") }
