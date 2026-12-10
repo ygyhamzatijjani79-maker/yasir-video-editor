@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,7 +44,7 @@ private val Subjects = listOf("English Language","Mathematics","Basic Science","
 data class Mark(var ca: String = "", var exam: String = "")
 data class Learner(var name: String = "", var marks: MutableMap<String, Mark> = mutableMapOf())
 data class Work(
-    var id: Long = System.currentTimeMillis(), var kind: String = "subject",
+    var id: Long = System.currentTimeMillis(), var kind: String = "subject", var projectName: String = "",
     var school: String = "", var klass: String = "", var teacher: String = "",
     var date: String = "", var count: String = "", var session: String = "",
     var term: String = "First Term", var subjects: MutableList<String> = mutableListOf(),
@@ -72,6 +73,13 @@ fun MySchoolGy() {
     var learnerDialog by remember { mutableStateOf(false) }
     var learnerIndex by remember { mutableIntStateOf(-1) }
     var learnerDraft by remember { mutableStateOf(Learner()) }
+    var revision by remember { mutableIntStateOf(0) }
+    var isDark by remember { mutableStateOf(ctx.getSharedPreferences("myschoolgy", Context.MODE_PRIVATE).getBoolean("dark", true)) }
+    var aboutDialog by remember { mutableStateOf(false) }
+    var projectDialog by remember { mutableStateOf(false) }
+    var projectTarget by remember { mutableStateOf<Work?>(null) }
+    var projectNameDraft by remember { mutableStateOf("") }
+    var deleteConfirm by remember { mutableStateOf(false) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val w = work
         if (uri != null && w != null) ctx.contentResolver.openOutputStream(uri)?.use { it.write(pdfBytes(w)) }
@@ -83,9 +91,16 @@ fun MySchoolGy() {
     fun persist(w: Work) {
         if (works.none { it.id == w.id }) works.add(0, w)
         saveWorks(ctx, works)
+        revision++
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Purple, secondary = Pink, background = Bg, surface = Panel)) {
-        Surface(Modifier.fillMaxSize(), color = Bg) {
+    val pageBg = if (isDark) Bg else Color.White
+    val panelBg = if (isDark) Panel else Color(0xFFF4F1F7)
+    val textInk = if (isDark) Ink else Color(0xFF17131C)
+    val mutedInk = if (isDark) Dim else Color(0xFF625B69)
+    val palette = if (isDark) darkColorScheme(primary = Purple, secondary = Pink, background = pageBg, surface = panelBg, onBackground = textInk, onSurface = textInk) else lightColorScheme(primary = Purple, secondary = Pink, background = pageBg, surface = panelBg, onBackground = textInk, onSurface = textInk)
+    MaterialTheme(colorScheme = palette) {
+        Surface(Modifier.fillMaxSize(), color = pageBg) {
+            Text(revision.toString(), Modifier.size(0.dp), color = pageBg)
             if (work == null) {
                 Column(Modifier.fillMaxSize().padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -94,8 +109,8 @@ fun MySchoolGy() {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text("Dark appearance") }, onClick = { menu = false })
-                                DropdownMenuItem(text = { Text("About MySchool GY") }, onClick = { menu = false })
+                                DropdownMenuItem(text = { Text(if (isDark) "Light appearance" else "Dark appearance") }, onClick = { isDark = !isDark; ctx.getSharedPreferences("myschoolgy", Context.MODE_PRIVATE).edit().putBoolean("dark", isDark).apply(); menu = false })
+                                DropdownMenuItem(text = { Text("About MySchool GY") }, onClick = { aboutDialog = true; menu = false })
                             }
                         }
                     }
@@ -145,7 +160,6 @@ fun MySchoolGy() {
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, null, tint = Ink) }
                             DropdownMenu(menu, { menu = false }) {
-                                DropdownMenuItem(text = { Text("Save") }, onClick = { persist(w); menu = false })
                                 DropdownMenuItem(text = { Text("Preview") }, onClick = { persist(w); step = 5; menu = false })
                                 DropdownMenuItem(text = { Text("Export as PDF") }, onClick = { persist(w); pdf.launch("MySchool-GY-Result.pdf"); menu = false })
                                 DropdownMenuItem(text = { Text("Export as Excel (.xlsx)") }, onClick = { persist(w); xlsx.launch("MySchool-GY-Result.xlsx"); menu = false })
