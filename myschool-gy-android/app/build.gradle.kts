@@ -3,6 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val generatedIconResDir = layout.buildDirectory.dir("generated/myschoolIcon/res")
+val generateMySchoolLauncherIcon by tasks.registering(Copy::class) {
+    from(rootProject.projectDir.parentFile.resolve("file_00000000f12c821086b04defef8bf0ce.png"))
+    into(generatedIconResDir.map { it.dir("drawable-nodpi") })
+    rename { "myschool_launcher.png" }
+}
+
 android {
     namespace = "com.myschoolgy.app"
     compileSdk = 35
@@ -13,12 +21,16 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    sourceSets.getByName("main").res.srcDir(generatedIconResDir)
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+}
+tasks.named("preBuild").configure {
+    dependsOn(generateMySchoolLauncherIcon)
 }
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
